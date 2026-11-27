@@ -14,9 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.profildeveloppeur.data.DeveloperProfileUi
 import com.example.profildeveloppeur.data.ProjectUi
+import com.example.profildeveloppeur.data.sampleProfile
 import com.example.profildeveloppeur.ui.components.ContactCard
 import com.example.profildeveloppeur.ui.components.FavoriteFilter
 import com.example.profildeveloppeur.ui.components.ProfileHeader
@@ -24,6 +26,7 @@ import com.example.profildeveloppeur.ui.components.ProjectCard
 import com.example.profildeveloppeur.ui.components.ProjectCount
 import com.example.profildeveloppeur.ui.components.ProjectSearchField
 import com.example.profildeveloppeur.ui.components.SkillsRow
+import com.example.profildeveloppeur.ui.theme.ProfilDeveloppeurTheme
 
 // Écran stateless : il ne garde pas l'état de la recherche ni des favoris.
 // Il reçoit les valeurs à afficher et renvoie les actions avec des callbacks.
@@ -158,4 +161,53 @@ fun EmptyProjectsMessage(
         color = MaterialTheme.colorScheme.onBackground,
         modifier = modifier
     )
+}
+
+// Preview 1 : recherche vide, tous les projets, aucun favori, thème clair.
+@Preview(name = "Tous les projets - thème clair", showBackground = true, heightDp = 2200)
+@Composable
+fun ProfileScreenAllProjectsPreview() {
+    val profile = sampleProfile()
+    ProfilDeveloppeurTheme(darkTheme = false) {
+        ProfileScreen(
+            profile = profile,
+            projects = profile.projects,
+            searchQuery = "",
+            onSearchQueryChange = {},
+            showOnlyFavorites = false,
+            onToggleFavoriteFilter = {},
+            favoriteProjectIds = emptySet(),
+            onFavoriteClick = {},
+            onContactClick = {},
+            onPortfolioClick = {}
+        )
+    }
+}
+
+// Preview 2 : recherche "compose", filtre favoris actif, plusieurs favoris, thème sombre.
+@Preview(name = "Recherche + favoris - thème sombre", showBackground = true, heightDp = 1700)
+@Composable
+fun ProfileScreenFavoritesPreview() {
+    val profile = sampleProfile()
+    val searchQuery = "compose"
+    val favoriteProjectIds = setOf(1, 2, 5, 6)
+    ProfilDeveloppeurTheme(darkTheme = true) {
+        ProfileScreen(
+            profile = profile,
+            projects = filterProjects(
+                projects = profile.projects,
+                searchQuery = searchQuery,
+                showOnlyFavorites = true,
+                favoriteProjectIds = favoriteProjectIds
+            ),
+            searchQuery = searchQuery,
+            onSearchQueryChange = {},
+            showOnlyFavorites = true,
+            onToggleFavoriteFilter = {},
+            favoriteProjectIds = favoriteProjectIds,
+            onFavoriteClick = {},
+            onContactClick = {},
+            onPortfolioClick = {}
+        )
+    }
 }

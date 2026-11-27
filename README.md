@@ -1,95 +1,139 @@
-# Profil développeur Compose - version améliorée
+# Profil développeur interactif
 
 ## Description
 
-Application Android réalisée avec Jetpack Compose pour le devoir.
-Elle reprend la fiche « Profil développeur » des séances précédentes et la transforme en un vrai écran de profil :
-un en-tête avec avatar et badge de disponibilité, une liste horizontale de compétences, une liste de projets,
-et une zone contact avec deux boutons d'action.
+Application Android en Jetpack Compose qui reprend mon « Profil développeur » des devoirs précédents
+et le transforme en petit portfolio interactif.
 
-Toutes les données sont locales (data classes Kotlin dans `data/SampleData.kt`).
-Il n'y a ni API, ni base de données, ni ViewModel, ni navigation.
+On peut maintenant :
 
-## Composants Compose utilisés
+- rechercher un projet par titre, technologie, description ou année (la liste se met à jour à chaque lettre tapée) ;
+- ajouter ou retirer un projet des favoris avec le cœur de chaque carte ;
+- afficher tous les projets ou seulement les favoris ;
+- voir le nombre de projets affichés (« 7 projets affichés », « 1 projet affiché », « Aucun projet affiché ») ;
+- afficher ou masquer les coordonnées dans la zone contact.
 
-- `Text` : nom, rôle, description, titres de sections, textes des cartes.
-- `Image` : photo de profil (avatar en vector drawable `avatar_placeholder.xml`) avec `painterResource`.
-- `Icon` : badge de disponibilité (`Check` / `Close`), icône des projets, icônes des champs de contact et des boutons.
-- `Button` : bouton principal « Contacter ».
-- `OutlinedButton` : bouton secondaire « Portfolio ».
-- `Card` : `ProjectCard` et `ContactCard`.
-- `OutlinedTextField` en lecture seule (`readOnly = true`) : email, localisation et disponibilité.
-- `Scaffold` : structure de base de l'écran.
+Les données restent locales (`data/SampleData.kt`) : pas d'API, pas de base de données, pas de navigation.
+Chaque projet a un `id`, utilisé pour les favoris et comme clé dans la `LazyColumn`.
 
-## Layouts utilisés
+## États gérés
 
-- `Column` : empilement vertical dans l'en-tête, les cartes et la zone contact.
-- `Row` : avatar + nom/rôle, titre + année d'un projet, tags de technologies, les deux boutons.
-- `Spacer` : espaces entre l'avatar et le texte, entre les icônes et les textes des boutons, etc.
-- `Box` : `ProfileAvatar`, l'image ronde avec le badge de disponibilité superposé en bas à droite (`Alignment.BottomEnd`).
-- `Surface` : zone d'en-tête thémée (`primaryContainer`), les chips de compétences, le badge et les tags de technologies.
-- `LazyColumn` / `LazyRow` : voir ci-dessous.
+| État | Type | Où il est géré | Rôle |
+|---|---|---|---|
+| `searchQuery` | `String` | `ProfileViewModel` | texte tapé dans le champ de recherche |
+| `showOnlyFavorites` | `Boolean` | `ProfileViewModel` | filtre « Tous les projets » / « Favoris uniquement » |
+| `favoriteProjectIds` | `Set<Int>` | `ProfileViewModel` | identifiants des projets mis en favoris |
+| `projects` | `List<ProjectUi>` | `ProfileViewModel` | liste des projets à afficher après recherche + filtre |
+| `showContactInfo` | `Boolean` | `ContactCard` (état local) | coordonnées affichées ou masquées |
 
-## Les listes LazyColumn et LazyRow
+Le nombre de projets affichés n'est pas un état à part : il est calculé avec `projects.size`.
 
-L'écran entier (`ProfileScreen`) est une seule `LazyColumn`. Elle mélange :
+## État local
 
-- des `item { }` pour les éléments uniques (en-tête, titres de sections, zone contact) ;
-- `items(profile.projects, key = { it.id })` pour afficher chaque projet avec le composable réutilisable `ProjectCard`.
+Dans `ContactCard`, le bouton « Afficher les coordonnées » / « Masquer les coordonnées » utilise un état local :
 
-Les compétences sont affichées dans une `LazyRow` (`SkillsRow`) placée comme un `item` de la `LazyColumn`.
-Chaque compétence est un `SkillChip` et la clé est aussi l'`id` de la compétence.
+```kotlin
+var showContactInfo by rememberSaveable { mutableStateOf(false) }
+```
 
-J'ai choisi une seule `LazyColumn` pour tout l'écran plutôt qu'une `Column` scrollable qui contiendrait une `LazyColumn`,
-pour éviter d'imbriquer deux listes qui défilent dans le même sens.
-Le `contentPadding` et `Arrangement.spacedBy(16.dp)` gèrent l'espacement entre les éléments.
+J'ai laissé cet état dans le composable parce qu'il ne concerne que l'affichage de cette carte :
+aucun autre composant n'en a besoin et il ne change pas les données de l'écran. Le mettre dans le ViewModel
+aurait alourdi l'état global pour rien.
+J'ai pris `rememberSaveable` plutôt que `remember` pour que la carte reste ouverte après une rotation de l'écran.
 
-## Choix du thème
+## State Hoisting
 
-Le thème est dans `ui/theme` (`Color.kt`, `Type.kt`, `Shape.kt`, `Theme.kt`) :
+L'état de la recherche, du filtre et des favoris est remonté (hoisted) hors des composables d'affichage.
+`ProfileScreen` est stateless : il ne contient aucun `remember` pour ces valeurs, il reçoit :
 
-- **Couleurs** : un bleu pour `primary` (couleur « tech », sérieuse pour un profil pro) et un vert d'eau pour `secondary`
-  (chips de compétences). J'ai défini un `LightColorScheme` et un `DarkColorScheme` avec `background`, `surface`,
-  `surfaceVariant` et les couleurs `on...` correspondantes. Le thème suit le mode du téléphone avec `isSystemInDarkTheme()`.
-- **Pas de `dynamicColor`** : je veux garder les mêmes couleurs sur tous les téléphones.
-- **Typographie** : `headlineMedium` pour le nom, `titleLarge` pour les titres de sections, `titleMedium` pour le rôle et
-  les titres de projets, `bodyMedium` pour les descriptions et `labelLarge` pour les chips et tags.
-- **Formes** : coins arrondis 8 / 16 / 24 / 32 dp. `large` pour les cartes et l'en-tête, `extraLarge` pour les chips
-  (effet « pilule »), `medium` pour les champs de texte et `small` pour les tags.
+- `searchQuery` + `onSearchQueryChange` ;
+- `showOnlyFavorites` + `onToggleFavoriteFilter` ;
+- `favoriteProjectIds` + `onFavoriteClick` ;
+- la liste `projects` déjà filtrée.
 
-Les composants n'utilisent pas de couleur en dur : ils passent par `MaterialTheme.colorScheme`, `typography` et `shapes`,
-ce qui permet d'avoir automatiquement le rendu clair et sombre.
+Même chose plus bas : `ProjectSearchField`, `FavoriteFilter` et `ProjectCard` (`isFavorite` + `onFavoriteClick`)
+reçoivent une valeur et renvoient un événement. Les données descendent, les événements remontent.
 
-## Previews
+Rendre l'écran stateless permet :
 
-Dans `MainActivity.kt` :
+- d'avoir une seule source de vérité (le ViewModel), donc pas de risque que le compteur, le filtre et la liste ne soient pas d'accord ;
+- de faire des previews facilement, en passant directement des valeurs sans créer de ViewModel ;
+- de réutiliser les composants avec d'autres données.
 
-- `ProfileScreenLightPreview` : profil en thème clair ;
-- `ProfileScreenDarkPreview` : même profil en thème sombre ;
-- `ProfileScreenFullStackPreview` : un autre profil non disponible (badge gris).
+## ViewModel
 
-## Captures
+`ProfileViewModel` contient l'état de l'écran et la logique de filtrage :
 
-| Thème clair | Thème sombre | Zone contact |
+- `onSearchQueryChange(query)` met à jour la recherche ;
+- `onToggleFavoriteFilter()` inverse le filtre favoris ;
+- `onFavoriteClick(projectId)` ajoute ou retire l'`id` du `Set` des favoris.
+
+Après chaque action, la liste `projects` est recalculée avec `filterProjects(...)`.
+C'est aussi le cas quand on retire un favori : si le filtre « Favoris uniquement » est actif, le projet disparaît tout de suite.
+
+Le ViewModel ne dépend d'aucun composant Compose (pas de `remember`, pas de `mutableStateOf`) et il survit
+aux changements de configuration comme la rotation, donc on ne perd pas la recherche ni les favoris.
+
+## StateFlow
+
+Dans le ViewModel, l'état est stocké dans un `MutableStateFlow` privé, et exposé en lecture seule :
+
+```kotlin
+private val _uiState = MutableStateFlow(ProfileUiState(profile = sampleProfile()))
+val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+```
+
+Seul le ViewModel peut modifier l'état, avec `_uiState.update { it.copy(...) }`, ce qui crée un nouvel objet `ProfileUiState`.
+
+Dans `ProfileContainer`, l'interface s'abonne au flux :
+
+```kotlin
+val uiState by viewModel.uiState.collectAsState()
+```
+
+À chaque nouvelle valeur émise par le `StateFlow`, `collectAsState()` déclenche une recomposition
+et `ProfileScreen` est redessiné avec les nouvelles valeurs (champ de recherche, chips, compteur, cœurs, liste).
+
+## Organisation du code
+
+```
+app/src/main/java/com/example/profildeveloppeur/
+├── MainActivity.kt              -> thème + Scaffold, appelle ProfileContainer
+├── data/
+│   ├── DeveloperProfileUi.kt    -> data classes DeveloperProfileUi, SkillUi, ProjectUi
+│   └── SampleData.kt            -> données locales
+└── ui/
+    ├── profile/
+    │   ├── ProfileUiState.kt    -> état de l'écran + fonction filterProjects
+    │   ├── ProfileViewModel.kt  -> MutableStateFlow privé, StateFlow public, actions
+    │   ├── ProfileContainer.kt  -> récupère le ViewModel, collectAsState, passe les callbacks
+    │   └── ProfileScreen.kt     -> écran stateless + les deux previews
+    ├── components/
+    │   ├── ProjectCard.kt       -> carte d'un projet avec le bouton favori
+    │   ├── ProjectFilters.kt    -> champ de recherche, filtre favoris, compteur
+    │   ├── ContactCard.kt       -> zone contact avec l'état local
+    │   ├── ProfileHeader.kt     -> en-tête, avatar et badge
+    │   └── SkillChip.kt         -> LazyRow des compétences
+    └── theme/                   -> couleurs, typographie, formes (clair / sombre)
+```
+
+- **`ProfileViewModel`** : garde l'état, applique la recherche et les filtres, expose un `StateFlow`.
+- **`ProfileUiState`** : data class qui regroupe tout ce que l'écran affiche.
+- **`ProfileContainer`** : seul composable qui connaît le ViewModel ; il fait le lien avec l'écran.
+- **`ProfileScreen`** : écran stateless, affiche les valeurs reçues et remonte les actions.
+- **`ProjectCard`** : affiche un projet et son cœur, remonte le clic avec `onFavoriteClick`.
+
+### Previews
+
+Dans `ProfileScreen.kt`, les previews appellent directement `ProfileScreen` (sans ViewModel) :
+
+- `ProfileScreenAllProjectsPreview` : recherche vide, tous les projets, aucun favori, thème clair ;
+- `ProfileScreenFavoritesPreview` : recherche « compose », filtre favoris actif, plusieurs favoris, thème sombre.
+
+## Capture d'écran
+
+| Au lancement (clair) | Recherche + favoris (sombre) | Coordonnées affichées |
 |---|---|---|
-| ![Profil en thème clair](captures/profil-clair.png) | ![Profil en thème sombre](captures/profil-sombre.png) | ![Zone contact](captures/profil-contact.png) |
+| ![Tous les projets](captures/interactif-clair.png) | ![Recherche et filtre favoris](captures/interactif-favoris-sombre.png) | ![Zone contact dépliée](captures/interactif-contact.png) |
 
 Captures faites sur l'émulateur Android (Medium Phone, API 37).
-
-## Quelles notions du chapitre Compose UI avez-vous réutilisées dans cette application ?
-
-- **Découpage en composables réutilisables** : `ProfileHeader`, `ProfileAvatar`, `AvailabilityBadge`, `SkillChip`,
-  `ProjectCard`, `TechnologyTag`, `ContactCard`, `ReadOnlyInfoField`, `SectionTitle`. Ils reçoivent leurs données en paramètres.
-- **Le paramètre `modifier: Modifier = Modifier`** sur chaque composable, appliqué à l'élément racine.
-  Le parent décide du padding externe (`padding(horizontal = 16.dp)` dans la `LazyColumn`)
-  et le composant gère son padding interne (`padding(16.dp)` dans les cartes).
-- **Ordre des modifiers** : par exemple `size` puis `clip(CircleShape)` puis `border` sur l'avatar.
-- **Les layouts de base** `Column`, `Row`, `Box`, `Spacer`, avec `Alignment` et `Arrangement`, et `weight(1f)` pour
-  partager la largeur entre les deux boutons.
-- **Les données descendent, les événements remontent** : `ProfileScreen` reçoit `onContactClick` et `onPortfolioClick`
-  et les transmet à `ContactCard`. Les callbacks sont vides pour l'instant.
-- **Les listes Lazy** avec `items(..., key = { it.id })` et des data classes `...Ui` (`DeveloperProfileUi`, `SkillUi`, `ProjectUi`).
-- **Material 3** : `Card` avec `CardDefaults`, `Surface`, `MaterialTheme.colorScheme / typography / shapes`, thème clair et sombre.
-- **Accessibilité** : `contentDescription` sur l'image et le badge, `contentDescription = null` sur les icônes décoratives,
-  `semantics { heading() }` sur les titres de sections et `mergeDescendants` sur les chips de compétences.
-- **Previews** avec plusieurs jeux de données et les deux thèmes.

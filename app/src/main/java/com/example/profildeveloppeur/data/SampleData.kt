@@ -38,6 +38,27 @@ fun sampleProjects(): List<ProjectUi> = listOf(
         description = "Participation au développement d'un petit outil web de suivi d'interventions.",
         technologies = listOf("JavaScript", "SQL"),
         period = "2025"
+    ),
+    ProjectUi(
+        id = 5,
+        title = "Liste de courses",
+        description = "Petite application pour ajouter et cocher des articles, avec un état local.",
+        technologies = listOf("Kotlin", "Compose"),
+        period = "2026"
+    ),
+    ProjectUi(
+        id = 6,
+        title = "Site vitrine association",
+        description = "Site web responsive pour présenter les activités d'une association sportive.",
+        technologies = listOf("HTML", "CSS", "JavaScript"),
+        period = "2025"
+    ),
+    ProjectUi(
+        id = 7,
+        title = "Maquette appli météo",
+        description = "Maquettes d'écrans et prototype cliquable d'une application météo.",
+        technologies = listOf("Figma"),
+        period = "2024"
     )
 )
 

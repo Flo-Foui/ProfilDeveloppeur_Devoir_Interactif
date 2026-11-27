@@ -17,5 +17,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ProfilDeveloppeur_Devoir"
+rootProject.name = "ProfilDeveloppeur_Devoir_Interactif"
 include(":app")

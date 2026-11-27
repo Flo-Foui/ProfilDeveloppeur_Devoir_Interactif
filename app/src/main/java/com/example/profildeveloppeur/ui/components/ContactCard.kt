@@ -12,6 +12,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
@@ -22,7 +24,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -49,9 +56,29 @@ fun ContactCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ReadOnlyInfoField(label = "Email", value = email, icon = Icons.Default.Email)
-            ReadOnlyInfoField(label = "Localisation", value = location, icon = Icons.Default.LocationOn)
-            ReadOnlyInfoField(label = "Disponibilité", value = availability, icon = Icons.Default.DateRange)
+            // État local : afficher ou masquer les coordonnées ne concerne que cette carte,
+            // pas besoin de le remonter au ViewModel. rememberSaveable le garde après une rotation.
+            var showContactInfo by rememberSaveable { mutableStateOf(false) }
+
+            TextButton(
+                onClick = { showContactInfo = !showContactInfo },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = if (showContactInfo) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (showContactInfo) "Masquer les coordonnées" else "Afficher les coordonnées"
+                )
+            }
+            if (showContactInfo) {
+                ReadOnlyInfoField(label = "Email", value = email, icon = Icons.Default.Email)
+                ReadOnlyInfoField(label = "Localisation", value = location, icon = Icons.Default.LocationOn)
+                ReadOnlyInfoField(label = "Disponibilité", value = availability, icon = Icons.Default.DateRange)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
                     onClick = onContactClick,

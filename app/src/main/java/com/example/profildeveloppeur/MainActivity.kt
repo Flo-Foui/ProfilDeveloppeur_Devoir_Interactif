@@ -95,6 +95,8 @@ fun ProfileScreen(
         items(profile.projects, key = { it.id }) { project ->
             ProjectCard(
                 project = project,
+                isFavorite = false,
+                onFavoriteClick = {},
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
